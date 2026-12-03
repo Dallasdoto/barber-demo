@@ -228,13 +228,14 @@ function render(){
    MB.show();
   }else MB.hide();
  }catch(e){}}
- const sel=document.querySelector('.d.on');if(sel)sel.scrollIntoView({block:'nearest',inline:'nearest'});
+ const strip=document.querySelector('.days'),sel=strip&&strip.querySelector('.d.on');
+ if(strip&&sel){const l=sel.offsetLeft-strip.offsetLeft;if(l<strip.scrollLeft||l+sel.offsetWidth>strip.scrollLeft+strip.clientWidth)strip.scrollLeft=Math.max(0,l-8)}
 }
 document.addEventListener('click',e=>{
  const t=e.target.closest('button');if(!t)return;
- if(t.id==='tabBook'){st.tab='book';render();return}
- if(t.id==='tabMine'){st.tab='mine';render();return}
- if(t.id==='tabAdmin'){st.tab='admin';render();return}
+ if(t.id==='tabBook'){st.tab='book';window.scrollTo(0,0);render();return}
+ if(t.id==='tabMine'){st.tab='mine';window.scrollTo(0,0);render();return}
+ if(t.id==='tabAdmin'){st.tab='admin';window.scrollTo(0,0);render();return}
  if(t.dataset.ad){st.day=+t.dataset.ad;render();return}
  if(t.dataset.m){st.master=+t.dataset.m;st.time=null;haptic();render();return}
  if(t.dataset.s){st.service=+t.dataset.s;haptic();render();return}
