@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Запись в барбершоп</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: уверенный мужской сервис, коротко и по делу, как вывеска барбершопа
+   IDEA: полосатый барбер-шест — живая полоса над экраном записи
+   PICTURE: сам экран записи (мастер → услуга → время) и есть картинка
+   COLOUR and TYPE: красный шеста + глубокий синий, белый/графит; Bebas Neue для вывески, Manrope для текста
+   LAYOUT: одна колонка под телефон (Mini App), шаги сверху вниз, кнопка действия прилипает к низу */
+:root{color-scheme:light dark;
+ --bg:var(--tg-theme-bg-color,light-dark(#ffffff,#14161b));
+ --card:var(--tg-theme-secondary-bg-color,light-dark(#f3f4f7,#1e2128));
+ --ink:var(--tg-theme-text-color,light-dark(#15171c,#f2f3f5));
+ --mute:var(--tg-theme-hint-color,light-dark(#6b7080,#9298a6));
+ --red:#d0202f;--blue:light-dark(#1d3c8f,#5b7fe0);
+ --line:light-dark(#e3e5ea,#2b2f38)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:560px;margin:0 auto;padding:0 16px 120px}
+.pole{height:10px;background:repeating-linear-gradient(-45deg,var(--red) 0 12px,#fff 12px 24px,#1d3c8f 24px 36px,#fff 36px 48px);background-size:68px 10px;animation:pole 2.4s linear infinite}
+@keyframes pole{to{background-position:68px 0}}
+@media(prefers-reduced-motion:reduce){.pole{animation:none}}
+header{padding:18px 0 6px}
+.brand{font:400 44px/1 'Bebas Neue',Oswald,sans-serif;letter-spacing:.5px;margin:0}
+.brand b{color:var(--red);font-weight:400}
+.hi{color:var(--mute);margin:4px 0 0}
+.demo{font-size:13px;color:var(--mute);margin:6px 0 0}
+.tabs{display:flex;gap:6px;margin:16px 0 4px;background:var(--card);padding:4px;border-radius:14px}
+.tabs button{flex:1;min-height:40px;border:0;border-radius:10px;background:none;color:var(--mute);font:700 15px Manrope,sans-serif;cursor:pointer}
+.tabs button.on{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px #0002}
+h2{font:800 19px/1.2 Manrope,sans-serif;margin:22px 0 10px;display:flex;align-items:center;gap:10px}
+h2 .n{width:26px;height:26px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-size:14px;flex:none}
+h2 .n.ok{background:var(--red);color:#fff}
+.masters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.m{border:2px solid transparent;background:var(--card);border-radius:16px;padding:12px 8px;text-align:center;cursor:pointer;color:var(--ink);font:inherit;min-height:44px}
+.m.on{border-color:var(--red)}
+.m svg{width:56px;height:56px;display:block;margin:0 auto 6px}
+.m strong{display:block;font-size:15px}.m small{color:var(--mute);font-size:13px;line-height:1.3;display:block}
+.list{display:grid;gap:8px}
+.s{display:flex;align-items:center;gap:12px;background:var(--card);border:2px solid transparent;border-radius:14px;padding:12px 14px;cursor:pointer;text-align:left;color:var(--ink);font:inherit;width:100%;min-height:56px}
+.s.on{border-color:var(--red)}
+.s span{flex:1}.s small{display:block;color:var(--mute);font-size:13px}
+.s b{white-space:nowrap}
+.days{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px;scrollbar-width:none}
+.days::-webkit-scrollbar{display:none}
+.d{flex:none;scroll-snap-align:start;width:60px;min-height:64px;border-radius:14px;border:2px solid transparent;background:var(--card);color:var(--ink);font:inherit;cursor:pointer;display:grid;place-content:center;text-align:center;line-height:1.15}
+.d small{color:var(--mute);font-size:13px}.d strong{font-size:20px}
+.d.on{background:var(--ink);color:var(--bg)}.d.on small{color:inherit;opacity:.7}
+.d.off{opacity:.4;cursor:not-allowed}
+.slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+.t{min-height:44px;border-radius:12px;border:2px solid var(--line);background:none;color:var(--ink);font:700 15px Manrope,sans-serif;cursor:pointer;white-space:nowrap}
+.t.on{border-color:var(--red);background:var(--red);color:#fff}
+.t:disabled{opacity:.35;text-decoration:line-through;cursor:not-allowed}
+.empty{color:var(--mute);background:var(--card);border-radius:14px;padding:16px;text-align:center}
+button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.bar{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}
+.bar .in{max-width:560px;margin:0 auto;display:flex;gap:12px;align-items:center}
+.sum{flex:1;font-size:14px;color:var(--mute);line-height:1.3}.sum b{color:var(--ink);display:block;font-size:15px}
+.go{min-height:50px;padding:0 22px;border:0;border-radius:14px;background:var(--red);color:#fff;font:800 16px Manrope,sans-serif;cursor:pointer}
+.go:disabled{background:var(--line);color:var(--mute);cursor:not-allowed}
+.sheet{background:var(--card);border-radius:18px;padding:18px;margin-top:16px}
+.row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border:0}.row span{color:var(--mute)}.row b{text-align:right}
+.done{text-align:center;padding:28px 8px 8px}
+.done svg{width:84px;height:84px}
+.done h3{font:400 38px/1 'Bebas Neue',sans-serif;margin:12px 0 6px}
+.flow{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:8px;text-align:left}
+.flow li{background:var(--card);border-radius:12px;padding:10px 12px;font-size:14px;display:flex;gap:10px;align-items:center}
+.flow i{font-style:normal;width:22px;height:22px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;font-size:12px;flex:none}
+.ghost{min-height:44px;padding:0 16px;border-radius:12px;border:2px solid var(--line);background:none;color:var(--ink);font:700 15px Manrope,sans-serif;cursor:pointer}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.note{font-size:13px;color:var(--mute);margin-top:10px}
+.in-tg .bar{display:none!important}.in-tg .wrap{padding-bottom:32px}
+.grid{overflow-x:auto;margin-top:12px;border-radius:14px;background:var(--card)}
+.grid table{border-collapse:collapse;width:100%;min-width:620px;font-size:13px}
+.grid th,.grid td{padding:6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.grid th{position:sticky;top:0;background:var(--card);font-weight:800}
+.grid td.tm{color:var(--mute);white-space:nowrap;width:52px}
+.ev{border-radius:8px;padding:4px 6px;line-height:1.25;font-size:12px;background:light-dark(#e6e9f2,#2a2f3b);color:var(--mute)}
+.ev.new{background:var(--red);color:#fff;font-weight:700}
+.ev.off{background:none;color:var(--mute);font-style:italic}
+.deal{background:var(--card);border-radius:14px;padding:12px 14px;margin-top:8px;display:grid;gap:4px;font-size:14px}
+.deal .st{display:inline-block;background:var(--blue);color:#fff;border-radius:8px;padding:2px 8px;font-size:12px;font-weight:700;justify-self:start}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-top:8px}
+.legend span{display:flex;gap:6px;align-items:center}.legend i{width:12px;height:12px;border-radius:4px;display:inline-block}
+@media(max-width:380px){.masters{grid-template-columns:repeat(2,minmax(0,1fr))}.slots{grid-template-columns:repeat(3,minmax(0,1fr))}.brand{font-size:38px}}
+</style>
+</head>
+<body>
+<div class="pole" aria-hidden="true"></div>
+<div class="wrap">
+ <header>
+  <h1 class="brand" id="brand"></h1>
+  <p class="hi" id="hi">Привет! Запишитесь за 30 секунд — без регистрации.</p>
+  <p class="demo">Демо-версия: мастера, услуги и цены — пример.</p>
+ </header>
+ <div class="tabs" role="tablist">
+  <button id="tabBook" class="on" role="tab">Записаться</button>
+  <button id="tabMine" role="tab">Мои записи</button>
+  <button id="tabAdmin" role="tab">Владельцу</button>
+ </div>
+ <main id="view"></main>
+</div>
+<div class="bar" id="bar"><div class="in"><div class="sum" id="sum"></div><button class="go" id="go" disabled>Выберите мастера</button></div></div>
+<script>
+{
+// ===== НАСТРОЙКИ ДЕМО: поменяй под клиента =====
+const BRAND={name:'Барбершоп'};
+// =================================================
+const tg=window.Telegram&&Telegram.WebApp;
+if(tg){try{tg.ready();tg.expand()}catch(e){}}
+const user=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user;
+const firstName=user&&user.first_name?user.first_name:'гость';
+document.getElementById('brand').textContent=BRAND.name;
+document.getElementById('hi').textContent=`Привет, ${firstName}! Запишитесь за 30 секунд — без регистрации.`;
+const MB=tg&&tg.MainButton&&tg.platform&&tg.platform!=='unknown'?tg.MainButton:null;
+if(MB){document.body.classList.add('in-tg');try{MB.color='#d0202f';MB.textColor='#ffffff'}catch(e){}}
+const haptic=t=>{try{tg&&tg.HapticFeedback&&tg.HapticFeedback.selectionChanged()}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const MASTERS=[
+ {id:1,name:'Тимур',role:'Топ-барбер',exp:'9 лет',c:'#d0202f',off:[0]},
+ {id:2,name:'Артём',role:'Барбер',exp:'5 лет',c:'#1d3c8f',off:[1]},
+ {id:3,name:'Рустам',role:'Барбер',exp:'6 лет',c:'#2a2d34',off:[2]},
+ {id:4,name:'Дмитрий',role:'Борода и бритьё',exp:'7 лет',c:'#8a5a2b',off:[3]},
+ {id:5,name:'Азиз',role:'Барбер',exp:'3 года',c:'#0f7b8a',off:[4]},
+ {id:6,name:'Никита',role:'Младший барбер',exp:'1 год',c:'#6b4bb8',off:[5]}];
+const SERVICES=[
+ {id:1,name:'Мужская стрижка',min:60,price:1800},
+ {id:2,name:'Стрижка машинкой',min:30,price:1000},
+ {id:3,name:'Стрижка + борода',min:90,price:2800},
+ {id:4,name:'Оформление бороды',min:45,price:1200},
+ {id:5,name:'Королевское бритьё',min:60,price:1700},
+ {id:6,name:'Детская стрижка',min:45,price:1300}];
+const TIMES=['10:00','11:00','12:00','13:00','14:00','15:00','16:00','17:00','18:00','19:00','20:00'];
+const WD=['вс','пн','вт','ср','чт','пт','сб'];
+const MON=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+
+const today=new Date();today.setHours(0,0,0,0);
+const DAYS=Array.from({length:14},(_,i)=>{const d=new Date(today);d.setDate(d.getDate()+i);return d});
+const st={tab:'book',master:null,service:null,day:0,time:null,done:false,bookings:[]};
+
+const avatar=m=>`<svg viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="28" fill="${m.c}"/><circle cx="28" cy="22" r="10" fill="#fff" opacity=".92"/><path d="M10 50c3-11 10-16 18-16s15 5 18 16" fill="#fff" opacity=".92"/><path d="M18 18c2-8 18-8 20 0" fill="${m.c}" opacity=".85"/></svg>`;
+const rub=n=>n.toLocaleString('ru-RU')+' ₽';
+const dayLabel=d=>`${WD[d.getDay()]}, ${d.getDate()} ${MON[d.getMonth()]}`;
+function busy(mId,dIdx,t){
+ const h=(mId*31+dIdx*17+parseInt(t))%7;
+ if(dIdx===0){const now=new Date();if(parseInt(t)<=now.getHours())return true}
+ if(st.bookings.some(b=>b.master===mId&&b.day===DAYS[dIdx].getTime()&&b.time===t))return true;
+ return h<2;
+}
+const dayOff=(m,i)=>m&&m.off.includes(i%7);
+
+function stepHead(n,text,ok){return `<h2><span class="n ${ok?'ok':''}">${ok?'✓':n}</span>${text}</h2>`}
+
+function renderBook(){
+ const m=MASTERS.find(x=>x.id===st.master),s=SERVICES.find(x=>x.id===st.service);
+ if(st.done){
+  const b=st.bookings[st.bookings.length-1];
+  return `<div class="done"><svg viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="42" fill="var(--red)"/><path d="M25 43l11 11 23-25" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <h3>Вы записаны!</h3><p>${esc(b.mName)} ждёт вас ${esc(dayLabel(new Date(b.day)))} в ${esc(b.time)}</p>
+  <ul class="flow"><li><i>1</i>Запись появилась в Google Календаре мастера</li><li><i>2</i>Сделка и контакт созданы в amoCRM</li><li><i>3</i>За 2 часа до визита придёт напоминание в Telegram</li></ul>
+  <p class="note">В демо эти шаги показаны для примера — в рабочей версии они выполняются автоматически.</p>
+  <div class="acts" style="justify-content:center"><button class="ghost" data-act="mine">Мои записи</button><button class="ghost" data-act="again">Записаться ещё</button><button class="ghost" data-act="admin">Как это видит барбершоп</button></div></div>`;
+ }
+ let h=stepHead(1,'Мастер',!!m)+`<div class="masters">${MASTERS.map(x=>`<button class="m ${x.id===st.master?'on':''}" data-m="${x.id}" aria-pressed="${x.id===st.master}">${avatar(x)}<strong>${esc(x.name)}</strong><small>${esc(x.role)}<br>${esc(x.exp)}</small></button>`).join('')}</div>`;
+ h+=stepHead(2,'Услуга',!!s)+`<div class="list">${SERVICES.map(x=>`<button class="s ${x.id===st.service?'on':''}" data-s="${x.id}" aria-pressed="${x.id===st.service}"><span>${esc(x.name)}<small>${x.min} мин</small></span><b>${rub(x.price)}</b></button>`).join('')}</div>`;
+ h+=stepHead(3,'Дата и время',!!st.time)+`<div class="days" id="days">${DAYS.map((d,i)=>{const off=dayOff(m,i);return `<button class="d ${i===st.day?'on':''} ${off?'off':''}" data-d="${i}" ${off?'aria-disabled="true"':''}><small>${i===0?'сег':i===1?'зав':WD[d.getDay()]}</small><strong>${d.getDate()}</strong></button>`}).join('')}</div>`;
+ if(!m) h+=`<div class="empty" style="margin-top:12px">Сначала выберите мастера — покажем его свободное время</div>`;
+ else if(dayOff(m,st.day)) h+=`<div class="empty" style="margin-top:12px">У мастера ${esc(m.name)} выходной в этот день. Выберите другую дату.</div>`;
+ else{
+  const free=TIMES.filter(t=>!busy(m.id,st.day,t));
+  h+= free.length?`<div class="slots">${TIMES.map(t=>{const b=busy(m.id,st.day,t);return `<button class="t ${t===st.time?'on':''}" data-t="${t}" ${b?'disabled':''}>${t}</button>`}).join('')}</div>`
+   :`<div class="empty" style="margin-top:12px">На этот день всё занято — попробуйте следующий</div>`;
+ }
+ if(m&&s&&st.time){
+  h+=`<div class="sheet"><div class="row"><span>Мастер</span><b>${esc(m.name)}</b></div><div class="row"><span>Услуга</span><b>${esc(s.name)}</b></div><div class="row"><span>Когда</span><b>${esc(dayLabel(DAYS[st.day]))}, ${st.time}</b></div><div class="row"><span>Длительность</span><b>${s.min} мин</b></div><div class="row"><span>Имя</span><b>${esc(user?[user.first_name,user.last_name].filter(Boolean).join(' '):'Из Telegram')}</b></div></div>`;
+ }
+ return h;
+}
+function renderMine(){
+ if(!st.bookings.length) return `<div class="empty" style="margin-top:22px">У вас пока нет записей</div>`;
+ return `<h2>Ваши записи</h2>`+st.bookings.map((b,i)=>`<div class="sheet"><div class="row"><span>Когда</span><b>${esc(dayLabel(new Date(b.day)))}, ${esc(b.time)}</b></div><div class="row"><span>Мастер</span><b>${esc(b.mName)}</b></div><div class="row"><span>Услуга</span><b>${esc(b.sName)}</b></div><div class="row"><span>Стоимость</span><b>${rub(b.price)}</b></div><div class="acts"><button class="ghost" data-move="${i}">Перенести</button><button class="ghost" data-cancel="${i}">Отменить</button></div></div>`).join('')+`<p class="note">Отмена и перенос сразу освобождают время в календаре мастера и обновляют сделку в amoCRM.</p>`;
+}
+function renderAdmin(){
+ const d=DAYS[st.day];
+ let h=`<h2>Расписание на ${esc(dayLabel(d))}</h2><p class="note" style="margin-top:0">Так записи выглядят у вас: каждая новая запись из Telegram сразу встаёт в Google Календарь нужного мастера.</p>`;
+ h+=`<div class="days">${DAYS.map((x,i)=>`<button class="d ${i===st.day?'on':''}" data-ad="${i}"><small>${i===0?'сег':i===1?'зав':WD[x.getDay()]}</small><strong>${x.getDate()}</strong></button>`).join('')}</div>`;
+ h+=`<div class="grid"><table><thead><tr><th></th>${MASTERS.map(m=>`<th>${esc(m.name)}</th>`).join('')}</tr></thead><tbody>`;
+ h+=TIMES.map(t=>`<tr><td class="tm">${t}</td>${MASTERS.map(m=>{
+   if(dayOff(m,st.day))return t===TIMES[0]?`<td><div class="ev off">выходной</div></td>`:'<td></td>';
+   const mine=st.bookings.find(b=>b.master===m.id&&b.day===d.getTime()&&b.time===t);
+   if(mine)return `<td><div class="ev new">${esc(mine.sName)}<br>${esc(mine.client)}</div></td>`;
+   const past=st.day===0&&parseInt(t)<=new Date().getHours();
+   const h2=(m.id*31+st.day*17+parseInt(t))%7;
+   return (h2<2&&!past)?`<td><div class="ev">Запись</div></td>`:'<td></td>';
+ }).join('')}</tr>`).join('');
+ h+=`</tbody></table></div><div class="legend"><span><i style="background:var(--red)"></i>новая запись из Telegram</span><span><i style="background:light-dark(#e6e9f2,#2a2f3b)"></i>уже занято</span></div>`;
+ h+=`<h2>Новые сделки в amoCRM</h2>`;
+ h+= st.bookings.length? st.bookings.slice().reverse().map(b=>`<div class="deal"><span class="st">Воронка «Запись» · Новая</span><b>${esc(b.client)} — ${esc(b.sName)}</b><span>Мастер: ${esc(b.mName)} · ${esc(dayLabel(new Date(b.day)))}, ${esc(b.time)}</span><span>Бюджет сделки: ${rub(b.price)} · Источник: Telegram</span></div>`).join('')
+  :`<div class="empty">Запишитесь во вкладке «Записаться» — сделка появится здесь</div>`;
+ h+=`<p class="note">В демо данные условные. В рабочей версии — ваши мастера, услуги, реальный Google Календарь и amoCRM.</p>`;
+ return h;
+}
+function render(){
+ document.getElementById('tabBook').classList.toggle('on',st.tab==='book');
+ document.getElementById('tabMine').classList.toggle('on',st.tab==='mine');
+ document.getElementById('tabAdmin').classList.toggle('on',st.tab==='admin');
+ document.getElementById('view').innerHTML=st.tab==='book'?renderBook():st.tab==='mine'?renderMine():renderAdmin();
+ const m=MASTERS.find(x=>x.id===st.master),s=SERVICES.find(x=>x.id===st.service);
+ const go=document.getElementById('go'),sum=document.getElementById('sum'),bar=document.getElementById('bar');
+ bar.style.display=(st.tab==='book'&&!st.done)?'':'none';
+ sum.innerHTML=s?`<b>${rub(s.price)}</b>${esc(s.name)}${st.time?', '+st.time:''}`:'Шаг за шагом сверху вниз';
+ const ready=m&&s&&st.time;
+ go.disabled=!ready;
+ go.textContent=!m?'Выберите мастера':!s?'Выберите услугу':!st.time?'Выберите время':'Записаться';
+ if(MB){try{
+  if(st.tab==='book'&&!st.done){
+   MB.setText(ready?`Записаться · ${rub(s.price)}`:go.textContent);
+   if(ready){MB.enable();MB.color='#d0202f'}else{MB.disable();MB.color='#8a8f9c'}
+   MB.show();
+  }else MB.hide();
+ }catch(e){}}
+ const sel=document.querySelector('.d.on');if(sel)sel.scrollIntoView({block:'nearest',inline:'nearest'});
+}
+document.addEventListener('click',e=>{
+ const t=e.target.closest('button');if(!t)return;
+ if(t.id==='tabBook'){st.tab='book';render();return}
+ if(t.id==='tabMine'){st.tab='mine';render();return}
+ if(t.id==='tabAdmin'){st.tab='admin';render();return}
+ if(t.dataset.ad){st.day=+t.dataset.ad;render();return}
+ if(t.dataset.m){st.master=+t.dataset.m;st.time=null;haptic();render();return}
+ if(t.dataset.s){st.service=+t.dataset.s;haptic();render();return}
+ if(t.dataset.d){const i=+t.dataset.d;const m=MASTERS.find(x=>x.id===st.master);if(dayOff(m,i))return;st.day=i;st.time=null;haptic();render();return}
+ if(t.dataset.t){st.time=t.dataset.t;haptic();render();return}
+ if(t.id==='go'&&!t.disabled){book();return}
+ if(t.dataset.act==='mine'){st.tab='mine';st.done=false;st.time=null;render();return}
+ if(t.dataset.act==='admin'){st.tab='admin';st.done=false;render();window.scrollTo({top:0});return}
+ if(t.dataset.act==='again'){st.done=false;st.time=null;render();return}
+ if(t.dataset.cancel){st.bookings.splice(+t.dataset.cancel,1);render();return}
+ if(t.dataset.move){const b=st.bookings.splice(+t.dataset.move,1)[0];st.master=b.master;st.service=SERVICES.find(x=>x.name===b.sName).id;st.day=0;st.time=null;st.tab='book';st.done=false;render();window.scrollTo({top:0});return}
+});
+function book(){
+ const m=MASTERS.find(x=>x.id===st.master),s=SERVICES.find(x=>x.id===st.service);
+ if(!(m&&s&&st.time))return;
+ st.bookings.push({client:user?[user.first_name,user.last_name].filter(Boolean).join(' '):'Клиент из Telegram',master:m.id,mName:m.name,sName:s.name,price:s.price,day:DAYS[st.day].getTime(),time:st.time});
+ st.done=true;try{tg&&tg.HapticFeedback&&tg.HapticFeedback.notificationOccurred('success')}catch(e){}
+ render();window.scrollTo({top:0,behavior:'smooth'});
+}
+if(MB){try{MB.onClick(book)}catch(e){}}
+render();
+}
+</script>
+</body>
+</html>
