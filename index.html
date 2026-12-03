@@ -162,6 +162,7 @@ function stepHead(n,text,ok){return `<h2><span class="n ${ok?'ok':''}">${ok?'✓
 
 function renderBook(){
  const m=MASTERS.find(x=>x.id===st.master),s=SERVICES.find(x=>x.id===st.service);
+ if(st.done&&!st.bookings.length)st.done=false;
  if(st.done){
   const b=st.bookings[st.bookings.length-1];
   return `<div class="done"><svg viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="42" fill="var(--red)"/><path d="M25 43l11 11 23-25" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -233,9 +234,9 @@ function render(){
 }
 document.addEventListener('click',e=>{
  const t=e.target.closest('button');if(!t)return;
- if(t.id==='tabBook'){st.tab='book';window.scrollTo(0,0);render();return}
- if(t.id==='tabMine'){st.tab='mine';window.scrollTo(0,0);render();return}
- if(t.id==='tabAdmin'){st.tab='admin';window.scrollTo(0,0);render();return}
+ if(t.id==='tabBook'){st.tab='book';st.done=false;window.scrollTo(0,0);render();return}
+ if(t.id==='tabMine'){st.tab='mine';st.done=false;window.scrollTo(0,0);render();return}
+ if(t.id==='tabAdmin'){st.tab='admin';st.done=false;window.scrollTo(0,0);render();return}
  if(t.dataset.ad){st.day=+t.dataset.ad;render();return}
  if(t.dataset.m){st.master=+t.dataset.m;st.time=null;haptic();render();return}
  if(t.dataset.s){st.service=+t.dataset.s;haptic();render();return}
@@ -245,7 +246,7 @@ document.addEventListener('click',e=>{
  if(t.dataset.act==='mine'){st.tab='mine';st.done=false;st.time=null;render();return}
  if(t.dataset.act==='admin'){st.tab='admin';st.done=false;render();window.scrollTo({top:0});return}
  if(t.dataset.act==='again'){st.done=false;st.time=null;render();return}
- if(t.dataset.cancel){st.bookings.splice(+t.dataset.cancel,1);render();return}
+ if(t.dataset.cancel){st.bookings.splice(+t.dataset.cancel,1);st.done=false;render();return}
  if(t.dataset.move){const b=st.bookings.splice(+t.dataset.move,1)[0];st.master=b.master;st.service=SERVICES.find(x=>x.name===b.sName).id;st.day=0;st.time=null;st.tab='book';st.done=false;render();window.scrollTo({top:0});return}
 });
 function book(){
